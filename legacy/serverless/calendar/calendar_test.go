@@ -26,6 +26,7 @@ func TestCalendarHTTPRejectsInvalidQuery(t *testing.T) {
 		"/prayer-times.ics?bot=abc",
 		"/prayer-times.ics?bot=1&days=1000",
 		"/prayer-times.ics?bot=1&dhuhr=noon",
+		"/prayer-times.ics?bot=1&token=not-a-token",
 	} {
 		rec := httptest.NewRecorder()
 		CalendarHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))

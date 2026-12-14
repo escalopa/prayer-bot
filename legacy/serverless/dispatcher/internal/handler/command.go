@@ -261,23 +261,15 @@ func (h *Handler) next(ctx context.Context, b *bot.Bot, _ *models.Update) error 
 	return nil
 }
 
-// calendar replies with a subscription link to the public calendar function.
-// The link encodes this chat's language and fixed prayer times, so the feed
-// stays stateless; changing /settime later requires sending /calendar again.
+// calendar replies with this chat's private calendar subscription link. The
+// link carries a stable per-chat token; the feed resolves it on every fetch, so
+// later /settime and /language changes reach the calendar automatically and
+// sending /calendar again returns the same link.
 func (h *Handler) calendar(ctx context.Context, b *bot.Bot, _ *models.Update) error {
 	chat := getContextChat(ctx)
 	text := h.lp.GetText(chat.LanguageCode)
 
-	var overrides *domain.PrayerOverrideConfig
-	if chat.Reminder != nil {
-		overrides = chat.Reminder.Overrides
-	}
-
-	feedURL, err := domain.CalendarFeedURL(h.calendarURL, domain.CalendarQuery{
-		BotID:        chat.BotID,
-		LanguageCode: chat.LanguageCode,
-		Overrides:    overrides,
-	})
+	feedURL, err := h.calendarFeedURL(ctx, chat)
 	if err != nil {
 		logCommand("calendar: build feed url", log.Err(err), log.BotID(chat.BotID), log.ChatID(chat.ChatID))
 		if _, err := b.SendMessage(ctx, markdownMessage(chat.ChatID, text.Calendar.Unavailable)); err != nil {
@@ -300,6 +292,25 @@ func (h *Handler) calendar(ctx context.Context, b *bot.Bot, _ *models.Update) er
 
 	h.resetState(ctx, chat)
 	return nil
+}
+
+// calendarFeedURL returns the chat's stable token link, creating the token on
+// first use. The token is never logged: it is a bearer credential for the feed.
+func (h *Handler) calendarFeedURL(ctx context.Context, chat *domain.Chat) (string, error) {
+	if h.calendarURL == "" {
+		return "", fmt.Errorf("%w: CALENDAR_URL is not configured", domain.ErrInvalidArgument)
+	}
+
+	candidate, err := domain.NewCalendarToken()
+	if err != nil {
+		return "", err
+	}
+	token, err := h.db.GetOrCreateCalendarToken(ctx, chat.BotID, chat.ChatID, candidate)
+	if err != nil {
+		return "", fmt.Errorf("get calendar token: %w", err)
+	}
+
+	return domain.CalendarFeedURL(h.calendarURL, domain.CalendarQuery{BotID: chat.BotID, Token: token})
 }
 
 func (h *Handler) remind(ctx context.Context, b *bot.Bot, _ *models.Update) error {

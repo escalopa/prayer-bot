@@ -156,12 +156,11 @@ calendar:
   start: |
     🗓 *Namoz vaqtlari taqvimingizda*
 
-    Google Taqvimga obuna bo‘lish uchun quyidagi tugmani bosing\.
-
-    Apple Calendar, Outlook yoki boshqa ilova uchun ushbu havola orqali taqvim obunasini qo‘shing:
+    Quyidagi *Google Taqvimga qo‘shish* tugmasini bosing yoki *Havolani nusxalash* tugmasini bosib, uni Apple Calendar, Outlook yoki boshqa ilovada taqvim obunasi \(URL orqali\) sifatida qo‘shing:
 
     `%s`
 
-    Taqvim o‘zi yangilanadi\. /settime orqali vaqtni o‘zgartirsangiz, /calendar buyrug‘ini qayta yuboring va yangi havoladan foydalaning\.
+    Taqvim o‘zi yangilanadi, /settime orqali belgilangan vaqtlar ham\. Bu havolani boshqalarga bermang: u faqat shu chat uchun\.
   google: "📅 Google Taqvimga qo‘shish"
+  copy: "📋 Havolani nusxalash"
   unavailable: "😔 Taqvim obunasi hozircha mavjud emas\\. Keyinroq urinib ko‘ring\\."

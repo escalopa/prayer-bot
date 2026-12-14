@@ -232,13 +232,15 @@ func emptyButton() models.InlineKeyboardButton {
 	return models.InlineKeyboardButton{Text: " ", CallbackData: emptyQuery.String()}
 }
 
-// calendarKeyboard offers one-tap Google Calendar subscription. Telegram URL
-// buttons only accept http(s)/tg links, so Apple/Outlook users copy the feed
-// URL from the message text instead of a webcal:// button.
+// calendarKeyboard offers one-tap Google Calendar subscription and a button
+// that copies the feed link for Apple Calendar, Outlook and other clients
+// (Telegram URL buttons can't open webcal:// links). The link also stays in
+// the message text for clients without copy-button support.
 func calendarKeyboard(text *Text, feedURL string) *models.InlineKeyboardMarkup {
 	return &models.InlineKeyboardMarkup{
-		InlineKeyboard: [][]models.InlineKeyboardButton{{
-			{Text: text.Calendar.Google, URL: googleCalendarSubscribeURL(feedURL)},
-		}},
+		InlineKeyboard: [][]models.InlineKeyboardButton{
+			{{Text: text.Calendar.Google, URL: googleCalendarSubscribeURL(feedURL)}},
+			{{Text: text.Calendar.Copy, CopyText: &models.CopyTextButton{Text: feedURL}}},
+		},
 	}
 }

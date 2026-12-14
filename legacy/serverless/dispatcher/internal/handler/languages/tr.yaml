@@ -155,12 +155,11 @@ calendar:
   start: |
     🗓 *Namaz wagtlary senenamaňyzda*
 
-    Google Senenamasyna ýazylmak üçin aşakdaky düwmä basyň\.
-
-    Apple Calendar, Outlook ýa\-da başga programma üçin şu salgy bilen senenama ýazylmasyny goşuň:
+    Aşakdaky *Google Senenamasyna goş* düwmesine basyň ýa\-da *Salgyny göçür* basyp, ony Apple Calendar, Outlook ýa\-da başga programmada senenama ýazylmasy \(URL boýunça\) hökmünde goşuň:
 
     `%s`
 
-    Senenama özbaşdak täzelenýär\. /settime bilen wagty üýtgetseňiz, /calendar buýrugyny täzeden iberiň we täze salgyny ulanyň\.
+    Senenama özbaşdak täzelenýär, /settime bilen bellenen wagtlar hem şol sanda\. Bu salgyny paýlaşmaň: ol diňe şu söhbetdeşlik üçin\.
   google: "📅 Google Senenamasyna goş"
+  copy: "📋 Salgyny göçür"
   unavailable: "😔 Senenama ýazylmasy häzir elýeterli däl\\. Soňrak synanyşyň\\."

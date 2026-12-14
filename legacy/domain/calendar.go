@@ -1,6 +1,8 @@
 package domain
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"net/url"
 	"strconv"
@@ -16,11 +18,13 @@ const (
 	CalendarParamBot      = "bot"
 	CalendarParamLanguage = "lang"
 	CalendarParamDays     = "days"
+	CalendarParamToken    = "token"
 
 	CalendarDefaultDays = 30
 	CalendarMaxDays     = 366
 
 	maxCalendarLanguageLen = 8
+	calendarTokenBytes     = 16 // 128-bit, hex-encoded to 32 characters
 )
 
 // calendarOverridePrayers lists the prayers a chat may fix with /settime; each
@@ -33,26 +37,46 @@ var calendarOverridePrayers = []PrayerID{
 	PrayerIDIsha,
 }
 
-// CalendarQuery is everything a calendar feed needs. The feed is stateless:
-// a chat's fixed prayer times travel in the link instead of being looked up,
-// so the endpoint never needs a chat ID and never touches the chats table.
+// CalendarQuery is everything a calendar feed needs.
+//
+// Links from /calendar carry a Token: a private, random per-chat value the feed
+// resolves on every fetch, so the chat's current /settime overrides and
+// language apply without a new link, and no chat or user ID appears in it.
+//
+// Without a Token the feed is fully stateless: language and overrides travel
+// in the link itself. That form remains for links handed out before tokens.
 type CalendarQuery struct {
 	BotID        int64
+	Token        string
 	LanguageCode string
 	Days         int
 	Overrides    *PrayerOverrideConfig
 }
 
+// NewCalendarToken returns a random 128-bit token, hex-encoded.
+func NewCalendarToken() (string, error) {
+	buf := make([]byte, calendarTokenBytes)
+	if _, err := rand.Read(buf); err != nil {
+		return "", fmt.Errorf("generate calendar token: %w", err)
+	}
+	return hex.EncodeToString(buf), nil
+}
+
 // Values encodes the query. Defaults and empty overrides are omitted to keep
-// links short.
+// links short. With a Token, language and overrides are resolved by the feed
+// and therefore not encoded.
 func (q CalendarQuery) Values() url.Values {
 	values := url.Values{}
 	values.Set(CalendarParamBot, strconv.FormatInt(q.BotID, 10))
-	if q.LanguageCode != "" {
-		values.Set(CalendarParamLanguage, q.LanguageCode)
-	}
 	if q.Days != 0 && q.Days != CalendarDefaultDays {
 		values.Set(CalendarParamDays, strconv.Itoa(q.Days))
+	}
+	if q.Token != "" {
+		values.Set(CalendarParamToken, q.Token)
+		return values
+	}
+	if q.LanguageCode != "" {
+		values.Set(CalendarParamLanguage, q.LanguageCode)
 	}
 	for _, prayerID := range calendarOverridePrayers {
 		if clock := q.Overrides.Get(prayerID); clock != "" {
@@ -95,6 +119,13 @@ func ParseCalendarQuery(values url.Values) (*CalendarQuery, error) {
 		return nil, fmt.Errorf("%w: %s is malformed", ErrInvalidArgument, CalendarParamLanguage)
 	}
 
+	if token := values.Get(CalendarParamToken); token != "" {
+		if !validCalendarToken(token) {
+			return nil, fmt.Errorf("%w: %s is malformed", ErrInvalidArgument, CalendarParamToken)
+		}
+		q.Token = token
+	}
+
 	if raw := values.Get(CalendarParamDays); raw != "" {
 		days, err := strconv.Atoi(raw)
 		if err != nil || days < 1 || days > CalendarMaxDays {
@@ -118,6 +149,18 @@ func ParseCalendarQuery(values url.Values) (*CalendarQuery, error) {
 	}
 
 	return q, nil
+}
+
+func validCalendarToken(token string) bool {
+	if len(token) != 2*calendarTokenBytes {
+		return false
+	}
+	for _, r := range token {
+		if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 func validCalendarLanguage(code string) bool {

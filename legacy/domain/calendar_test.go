@@ -3,6 +3,7 @@ package domain
 import (
 	"errors"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -87,5 +88,54 @@ func TestCalendarQueryValuesOmitsDefaults(t *testing.T) {
 	values := CalendarQuery{BotID: 9, Days: CalendarDefaultDays}.Values()
 	if values.Encode() != "bot=9" {
 		t.Fatalf("values = %q, want bot=9", values.Encode())
+	}
+}
+
+func TestCalendarTokenLinkRoundTrip(t *testing.T) {
+	token, err := NewCalendarToken()
+	if err != nil {
+		t.Fatalf("NewCalendarToken: %v", err)
+	}
+	if !validCalendarToken(token) {
+		t.Fatalf("generated token %q is not 32 lowercase hex characters", token)
+	}
+
+	// Language and overrides are resolved by the feed, so a token link omits them.
+	link, err := CalendarFeedURL("https://calendar.example.run.app", CalendarQuery{
+		BotID:        5,
+		Token:        token,
+		LanguageCode: "ru",
+		Overrides:    &PrayerOverrideConfig{Dhuhr: "13:00"},
+	})
+	if err != nil {
+		t.Fatalf("CalendarFeedURL: %v", err)
+	}
+	if want := "https://calendar.example.run.app/prayer-times.ics?bot=5&token=" + token; link != want {
+		t.Fatalf("link = %q, want %q", link, want)
+	}
+
+	parsed, _ := url.Parse(link)
+	got, err := ParseCalendarQuery(parsed.Query())
+	if err != nil {
+		t.Fatalf("ParseCalendarQuery: %v", err)
+	}
+	if got.Token != token || got.BotID != 5 || got.Overrides != nil || got.LanguageCode != "" {
+		t.Fatalf("unexpected query: %+v", got)
+	}
+}
+
+func TestParseCalendarQueryRejectsMalformedToken(t *testing.T) {
+	for _, token := range []string{"abc", strings.Repeat("g", 32), strings.Repeat("A", 32), strings.Repeat("a", 33)} {
+		if _, err := ParseCalendarQuery(url.Values{"bot": {"1"}, "token": {token}}); !errors.Is(err, ErrInvalidArgument) {
+			t.Errorf("token %q: err = %v, want ErrInvalidArgument", token, err)
+		}
+	}
+}
+
+func TestNewCalendarTokenIsRandom(t *testing.T) {
+	a, _ := NewCalendarToken()
+	b, _ := NewCalendarToken()
+	if a == b {
+		t.Fatalf("two tokens are equal: %q", a)
 	}
 }

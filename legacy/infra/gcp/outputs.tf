@@ -15,5 +15,5 @@ output "loader_name" {
 }
 
 output "calendar_url" {
-  value = google_cloudfunctions2_function.calendar.service_config[0].uri
+  value = local.calendar_url
 }

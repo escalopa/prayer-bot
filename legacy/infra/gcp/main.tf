@@ -26,6 +26,17 @@ locals {
   }
 
   deploy_sa_member = var.deploy_service_account_email != "" ? "serviceAccount:${var.deploy_service_account_email}" : null
+
+  calendar_function_name = "prayer-bot-calendar-${var.environment}"
+  # Cloud Run's deterministic URL (https://SERVICE-PROJECT_NUMBER.REGION.run.app)
+  # is known at plan time. Using the function's computed `uri` instead makes the
+  # dispatcher's sensitive env map unknown until mid-apply, which the google
+  # provider rejects with "Provider produced inconsistent final plan".
+  calendar_url = "https://${local.calendar_function_name}-${data.google_project.current.number}.${var.region}.run.app"
+}
+
+data "google_project" "current" {
+  project_id = var.project_id
 }
 
 provider "google" {
@@ -207,13 +218,14 @@ resource "google_cloudfunctions2_function" "dispatcher" {
     service_account_email = google_service_account.runtime.email
 
     environment_variables = merge(local.function_env, {
-      CALENDAR_URL = google_cloudfunctions2_function.calendar.service_config[0].uri
+      CALENDAR_URL = local.calendar_url
     })
   }
 
   depends_on = [
     google_project_service.required,
     google_project_iam_member.runtime_logging,
+    google_cloudfunctions2_function.calendar,
   ]
 }
 
@@ -229,7 +241,7 @@ resource "google_cloud_run_v2_service_iam_member" "dispatcher_public" {
 # clients (Google, Apple, Outlook) fetch subscriptions anonymously, so it must
 # allow unauthenticated invocations. It only reads public.prayers.
 resource "google_cloudfunctions2_function" "calendar" {
-  name     = "prayer-bot-calendar-${var.environment}"
+  name     = local.calendar_function_name
   location = var.region
 
   build_config {

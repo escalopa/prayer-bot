@@ -75,6 +75,7 @@ help: |
   🌅 /tomorrow – Ertangi vaqtlar
   📅 /date – Tanlangan kun uchun vaqtlar
   ⏳ /next – Keyingi namoz qachon?
+  🗓 /calendar – Namoz vaqtlarini taqvimga qo‘shish
   📨 /remind – Eslatmalarni sozlash
 
   *Sozlamalar:*
@@ -85,7 +86,7 @@ help: |
 
   📖 /help – Ushbu qo'llanmani ko'rsatish
   🐞 /bug – Xatolik haqida xabar berish
-  💬 /feedback – Fikr-mulohaza yuborish
+  💬 /feedback – Fikr\-mulohaza yuborish
 
 feedback:
   start: "💬 Fikr-mulohazangizni yuboring\\! \\(/cancel yozib to‘xtatish mumkin\\)"
@@ -150,3 +151,17 @@ stats: |
 
 cancel: "✅ Jarayon bekor qilindi"
 noop: "😴️ Hech qanday harakat amalga oshirilmadi"
+
+calendar:
+  start: |
+    🗓 *Namoz vaqtlari taqvimingizda*
+
+    Google Taqvimga obuna bo‘lish uchun quyidagi tugmani bosing\.
+
+    Apple Calendar, Outlook yoki boshqa ilova uchun ushbu havola orqali taqvim obunasini qo‘shing:
+
+    `%s`
+
+    Taqvim o‘zi yangilanadi\. /settime orqali vaqtni o‘zgartirsangiz, /calendar buyrug‘ini qayta yuboring va yangi havoladan foydalaning\.
+  google: "📅 Google Taqvimga qo‘shish"
+  unavailable: "😔 Taqvim obunasi hozircha mavjud emas\\. Keyinroq urinib ko‘ring\\."

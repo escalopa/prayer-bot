@@ -1,0 +1,83 @@
+# Calendar copy per language. Keys under "prayer" are domain.PrayerID values and
+# mirror the reminder function's names so events match the bot's messages.
+# Note: "tr" is the bot's Turkmen locale (see dispatcher languages/tr.yaml).
+
+ar:
+  name: "مواقيت الصلاة"
+  prayer:
+    1: "الفجر"
+    2: "الشروق"
+    3: "الظهر"
+    4: "العصر"
+    5: "المغرب"
+    6: "العشاء"
+
+en:
+  name: "Prayer times"
+  prayer:
+    1: "Fajr"
+    2: "Shuruq"
+    3: "Dhuhr"
+    4: "Asr"
+    5: "Maghrib"
+    6: "Isha"
+
+es:
+  name: "Horarios de oración"
+  prayer:
+    1: "Fajr"
+    2: "Shuruq"
+    3: "Dhuhr"
+    4: "Asr"
+    5: "Maghrib"
+    6: "Isha"
+
+fr:
+  name: "Horaires de prière"
+  prayer:
+    1: "Fajr"
+    2: "Chourouq"
+    3: "Dhuhr"
+    4: "Asr"
+    5: "Maghrib"
+    6: "Icha"
+
+ru:
+  name: "Время намаза"
+  prayer:
+    1: "Фаджр"
+    2: "Шурук"
+    3: "Зухр"
+    4: "Аср"
+    5: "Магриб"
+    6: "Иша"
+
+tr:
+  name: "Namaz wagtlary"
+  prayer:
+    1: "Fäjir"
+    2: "Şuruk"
+    3: "Gündiz"
+    4: "Ikindi"
+    5: "Agşam"
+    6: "Gije"
+
+tt:
+  name: "Намаз вакытлары"
+  prayer:
+    1: "Фәҗр"
+    2: "Шөрак"
+    3: "Зөһр"
+    4: "Әср"
+    5: "Мәгъриб"
+    6: "Иша"
+
+uz:
+  name: "Namoz vaqtlari"
+  prayer:
+    1: "Bomdod"
+    2: "Quyosh"
+    3: "Peshin"
+    4: "Asr"
+    5: "Shom"
+    6: "Xufton"

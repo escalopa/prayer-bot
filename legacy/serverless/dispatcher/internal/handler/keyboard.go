@@ -231,3 +231,14 @@ func (h *Handler) jammatEditKeyboard(prayerID domain.PrayerID, languageCode stri
 func emptyButton() models.InlineKeyboardButton {
 	return models.InlineKeyboardButton{Text: " ", CallbackData: emptyQuery.String()}
 }
+
+// calendarKeyboard offers one-tap Google Calendar subscription. Telegram URL
+// buttons only accept http(s)/tg links, so Apple/Outlook users copy the feed
+// URL from the message text instead of a webcal:// button.
+func calendarKeyboard(text *Text, feedURL string) *models.InlineKeyboardMarkup {
+	return &models.InlineKeyboardMarkup{
+		InlineKeyboard: [][]models.InlineKeyboardButton{{
+			{Text: text.Calendar.Google, URL: googleCalendarSubscribeURL(feedURL)},
+		}},
+	}
+}

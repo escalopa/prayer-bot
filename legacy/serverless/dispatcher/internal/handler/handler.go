@@ -38,22 +38,27 @@ type (
 		lp  *languagesProvider
 		db  DB
 
+		// calendarURL is the base URL of the public calendar function. Empty
+		// disables /calendar with a friendly "unavailable" reply.
+		calendarURL string
+
 		bots   map[int64]*bot.Bot
 		botsMu sync.Mutex
 	}
 )
 
-func New(cfg map[int64]*domain.BotConfig, db DB) (*Handler, error) {
+func New(cfg map[int64]*domain.BotConfig, db DB, calendarURL string) (*Handler, error) {
 	lp, err := newLanguageProvider()
 	if err != nil {
 		return nil, fmt.Errorf("create language provider: %w", err)
 	}
 
 	return &Handler{
-		cfg:  cfg,
-		lp:   lp,
-		db:   db,
-		bots: make(map[int64]*bot.Bot),
+		cfg:         cfg,
+		lp:          lp,
+		db:          db,
+		calendarURL: calendarURL,
+		bots:        make(map[int64]*bot.Bot),
 	}, nil
 }
 
@@ -71,6 +76,7 @@ func (h *Handler) opts() []bot.Option {
 		bot.WithMessageTextHandler(tomorrowCommand.String(), bot.MatchTypeCommand, h.errorH(h.chatH(h.tomorrow))),
 		bot.WithMessageTextHandler(dateCommand.String(), bot.MatchTypeCommand, h.errorH(h.chatH(h.date))),
 		bot.WithMessageTextHandler(nextCommand.String(), bot.MatchTypeCommand, h.errorH(h.chatH(h.next))),
+		bot.WithMessageTextHandler(calendarCommand.String(), bot.MatchTypeCommand, h.errorH(h.chatH(h.calendar))),
 		bot.WithMessageTextHandler(remindCommand.String(), bot.MatchTypeCommand, h.errorH(h.chatH(h.remind))),
 		bot.WithMessageTextHandler(setTimeCommand.String(), bot.MatchTypeCommand, h.errorH(h.chatH(h.setTime))),
 		bot.WithMessageTextHandler(resetTimeCommand.String(), bot.MatchTypeCommand, h.errorH(h.chatH(h.resetTime))),

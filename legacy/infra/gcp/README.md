@@ -10,15 +10,18 @@ with per-environment state in a GCS backend.
 |------|----------|
 | [`main.tf`](main.tf) | All resources (functions, buckets, IAM, scheduler, Eventarc). |
 | [`variables.tf`](variables.tf) | Inputs (see below). |
-| [`outputs.tf`](outputs.tf) | `dispatcher_url`, `reminder_url`, `loader_name`, `data_bucket_name`. |
+| [`outputs.tf`](outputs.tf) | `dispatcher_url`, `reminder_url`, `loader_name`, `calendar_url`, `data_bucket_name`. |
 | [`versions.tf`](versions.tf) | Terraform / provider version pins and backend. |
 
 ## What it creates
 
-- **Three Cloud Functions (2nd gen / Cloud Run):**
+- **Four Cloud Functions (2nd gen / Cloud Run):**
   - `dispatcher` — public HTTP (Telegram calls it).
   - `reminder` — HTTP, invoked only by the scheduler's service account.
   - `loader` — CloudEvent, wired to the data bucket via an Eventarc trigger.
+  - `calendar` — public HTTP `.ics` feed (calendar apps fetch it anonymously);
+    capped by `calendar_max_instances`. Its URI is passed to the dispatcher as
+    `CALENDAR_URL`.
 - **Two GCS buckets:** `source` (zipped function code) and `data` (uploaded
   schedule CSVs that trigger the loader).
 - **Cloud Scheduler job** that pings the reminder function on a cron.
@@ -39,6 +42,7 @@ with per-environment state in a GCS backend.
 | `enable_scheduler` | Toggle the reminder cron. |
 | `deploy_service_account_email` | SA used by CI to apply. |
 | `dispatcher_timeout_seconds` | Function timeout tuning. |
+| `calendar_max_instances` | Max instances for the public calendar feed (default 3). |
 
 ## Runtime vs. migration DB URLs
 

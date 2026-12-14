@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"os"
 	"sync"
 
 	_ "github.com/GoogleCloudPlatform/functions-framework-go/funcframework"
@@ -38,7 +39,7 @@ func getDispatcherHandler(ctx context.Context) (*handler.Handler, error) {
 			return
 		}
 
-		dispatcherH, dispatcherErr = handler.New(botConfig, db)
+		dispatcherH, dispatcherErr = handler.New(botConfig, db, os.Getenv("CALENDAR_URL"))
 	})
 
 	return dispatcherH, dispatcherErr

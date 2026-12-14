@@ -19,7 +19,7 @@ update_module() {
   (cd "$dir" && go get "$REPO@$HASH")
 }
 
-for dir in serverless/dispatcher serverless/reminder serverless/loader; do
+for dir in serverless/dispatcher serverless/reminder serverless/loader serverless/calendar; do
   update_module "$dir"
 done
 

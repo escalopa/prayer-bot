@@ -14,7 +14,7 @@ CSV prayer schedules stored in GCS.
 ```text
 legacy/
 ├── domain/, config/, log/, internal/db/  # shared Go module packages
-├── serverless/                           # dispatcher, reminder and loader modules
+├── serverless/                           # dispatcher, reminder, loader and calendar modules
 ├── migrations/                           # shared public-schema Goose migrations
 ├── infra/gcp/                            # legacy Cloud Functions Terraform
 ├── _scripts/                             # deploy, webhook and city-data helpers

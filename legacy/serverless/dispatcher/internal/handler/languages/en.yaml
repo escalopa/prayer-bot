@@ -74,6 +74,7 @@ help: |
   🌅 /tomorrow – Tomorrow's times
   📅 /date – Times for a chosen day
   ⏳ /next – When's the next prayer?
+  🗓 /calendar – Add prayer times to your calendar
   📨 /remind – Configure reminders
   🕰 /settime dhuhr 13:00 – Fix a prayer time daily for this chat
   ↩️ /resettime dhuhr – Use the calculated time again \(or use `all`\)
@@ -151,3 +152,17 @@ stats: |
 
 cancel: "✅ Process cancelled"
 noop: "😴️ No action taken"
+
+calendar:
+  start: |
+    🗓 *Prayer times in your calendar*
+
+    Tap the button below to subscribe in Google Calendar\.
+
+    For Apple Calendar, Outlook or any other app, add a calendar subscription by URL with this link:
+
+    `%s`
+
+    The calendar refreshes on its own\. After changing a time with /settime, send /calendar again and use the new link\.
+  google: "📅 Add to Google Calendar"
+  unavailable: "😔 Calendar subscription isn't available right now\\. Please try again later\\."

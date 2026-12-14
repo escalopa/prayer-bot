@@ -74,6 +74,7 @@ help: |
   🌅 /tomorrow – Ertirki wagtlar
   📅 /date – Saýlanan gün üçin wagtlar
   ⏳ /next – Indiki namaz haçan?
+  🗓 /calendar – Namaz wagtlaryny senenama goş
   📨 /remind – Duýduryşlary sazlamak
 
   *Sazlamalar:*
@@ -149,3 +150,17 @@ stats: |
 
 cancel: "✅ Amal ýatyryldy"
 noop: "😴️ Hiç hili hereket edilmedi"
+
+calendar:
+  start: |
+    🗓 *Namaz wagtlary senenamaňyzda*
+
+    Google Senenamasyna ýazylmak üçin aşakdaky düwmä basyň\.
+
+    Apple Calendar, Outlook ýa\-da başga programma üçin şu salgy bilen senenama ýazylmasyny goşuň:
+
+    `%s`
+
+    Senenama özbaşdak täzelenýär\. /settime bilen wagty üýtgetseňiz, /calendar buýrugyny täzeden iberiň we täze salgyny ulanyň\.
+  google: "📅 Google Senenamasyna goş"
+  unavailable: "😔 Senenama ýazylmasy häzir elýeterli däl\\. Soňrak synanyşyň\\."

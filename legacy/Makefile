@@ -4,7 +4,7 @@
 # of them so local checks match CI.
 
 # Serverless modules (each has its own go.mod).
-MODULES := serverless/dispatcher serverless/reminder serverless/loader
+MODULES := serverless/dispatcher serverless/reminder serverless/loader serverless/calendar
 
 .DEFAULT_GOAL := help
 

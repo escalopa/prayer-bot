@@ -30,13 +30,20 @@ year for every city:
 cd legacy/_scripts/city
 go run . -city innopolis -year 2027 -out innopolis-2027.csv
 go run . -city kazan -year 2027 -dhuhr 12:00 -out kazan-2027.csv   # Kazan uses a fixed 12:00 Dhuhr
+go run . -region "" -city moskva -year 2027 -asr shafii -out moskva-2027.csv   # Moscow: no region segment, Shafi'i Asr
 ```
 
 The scraper fails loudly if a month is missing, a day is skipped or a cell is
-not a clock time, and it rejects any day whose prayers are out of order. It
-uses the Hanafi Asr column, and it clamps the one yearly "wrap" day (when the
-site lists Fajr late on the previous evening, e.g. `23:57`) to `00:00`,
-printing a `WARN` line for it.
+not a clock time, and it rejects any day whose prayers are out of order.
+`-asr` picks the Hanafi (default) or Shafi'i column. Around the site's switch
+to its summer high-latitude rule a few times cross midnight; the scraper clamps
+them and prints a `WARN` line for each:
+
+- Fajr listed late on the previous evening (e.g. `23:57`) becomes `00:00`.
+- Isha listed after midnight (e.g. `00:17`) becomes `23:59`.
+
+The site only serves the current and future years (past years redirect), which
+the scraper detects and rejects.
 
 Then:
 

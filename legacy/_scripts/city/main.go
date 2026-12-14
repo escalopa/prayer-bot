@@ -30,7 +30,9 @@ import (
 )
 
 const (
-	endpointURL = "https://5namaz.com/russia/%s/%s/%d-%s/"
+	// endpointURL takes the location path (region/city, or just the city for
+	// federal cities such as Moscow), year and lower-case English month.
+	endpointURL = "https://5namaz.com/russia/%s/%d-%s/"
 	header      = "День,ФАЖР,ВОСХОД,ЗУХР,АСР,МАГРИБ,ИША"
 
 	// Table columns: date, fajr, shuruq, dhuhr, asr (shafi'i), asr (hanafi),
@@ -39,8 +41,12 @@ const (
 )
 
 var (
-	// prayerColumns picks fajr, shuruq, dhuhr, asr (hanafi), maghrib, isha.
-	prayerColumns = []int{1, 2, 3, 5, 6, 7}
+	// prayerColumns pick fajr, shuruq, dhuhr, asr, maghrib, isha for each
+	// Asr school (the site shows both Asr columns).
+	prayerColumns = map[string][]int{
+		"hanafi": {1, 2, 3, 5, 6, 7},
+		"shafii": {1, 2, 3, 4, 6, 7},
+	}
 	// The site appends a "*" footnote to Fajr/Isha on days it adjusts them for
 	// high latitude (short summer nights); the time itself is still valid.
 	clockPattern = regexp.MustCompile(`^([01]?\d|2[0-3]):([0-5]\d)\*?$`)
@@ -48,11 +54,12 @@ var (
 
 func main() {
 	var (
-		region = flag.String("region", "respublika_tatarstan", "5namaz.com region slug")
+		region = flag.String("region", "respublika_tatarstan", `5namaz.com region slug; "" for federal cities (e.g. -region "" -city moskva)`)
 		city   = flag.String("city", "", "5namaz.com city slug, e.g. kazan or innopolis")
 		year   = flag.Int("year", time.Now().Year()+1, "schedule year")
 		out    = flag.String("out", "", "output CSV path (default <city>-<year>.csv)")
 		dhuhr  = flag.String("dhuhr", "", "optional fixed Dhuhr clock (HH:MM) replacing the site value")
+		asr    = flag.String("asr", "hanafi", "Asr column: hanafi or shafii")
 		delay  = flag.Duration("delay", 500*time.Millisecond, "pause between month requests")
 	)
 	flag.Parse()
@@ -67,15 +74,20 @@ func main() {
 		}
 		*dhuhr = fixed
 	}
+	columns, ok := prayerColumns[*asr]
+	if !ok {
+		log.Fatalf("-asr must be hanafi or shafii, got %q", *asr)
+	}
 	if *out == "" {
 		*out = fmt.Sprintf("%s-%d.csv", *city, *year)
 	}
 
+	location := strings.Trim(*region+"/"+*city, "/")
 	client := &http.Client{Timeout: 30 * time.Second}
 	rows := make([][]string, 0, 366)
 	for month := time.January; month <= time.December; month++ {
-		url := fmt.Sprintf(endpointURL, *region, *city, *year, strings.ToLower(month.String()))
-		monthRows, err := scrapeMonth(client, url, *year, month)
+		url := fmt.Sprintf(endpointURL, location, *year, strings.ToLower(month.String()))
+		monthRows, err := scrapeMonth(client, url, *year, month, columns)
 		if err != nil {
 			log.Fatalf("%s %d: %v", month, *year, err)
 		}
@@ -88,7 +100,7 @@ func main() {
 		time.Sleep(*delay)
 	}
 
-	clampFajrWrap(rows)
+	clampWraps(rows)
 	if err := validateOrder(rows); err != nil {
 		log.Fatal(err)
 	}
@@ -99,7 +111,7 @@ func main() {
 	log.Printf("wrote %d days to %s", len(rows), *out)
 }
 
-func scrapeMonth(client *http.Client, url string, year int, month time.Month) ([][]string, error) {
+func scrapeMonth(client *http.Client, url string, year int, month time.Month, columns []int) ([][]string, error) {
 	resp, err := client.Get(url)
 	if err != nil {
 		return nil, err
@@ -144,7 +156,7 @@ func scrapeMonth(client *http.Client, url string, year int, month time.Month) ([
 		}
 
 		row := []string{fmt.Sprintf("%d/%d/%d", day, int(month), year)}
-		for _, column := range prayerColumns {
+		for _, column := range columns {
 			clock, err := normalizeClock(htmlquery.InnerText(cells[column]))
 			if err != nil {
 				return nil, fmt.Errorf("day %d column %d: %w", day, column, err)
@@ -157,16 +169,22 @@ func scrapeMonth(client *http.Client, url string, year int, month time.Month) ([
 	return rows, nil
 }
 
-// clampFajrWrap fixes the one day a year when the site switches its summer
-// high-latitude Fajr rule and lists Fajr late in the evening (e.g. 23:57),
-// i.e. at the start of the night *before* that date. The loader combines every
-// clock with the row's own date, so such a value would land after Isha. Fajr is
-// clamped to 00:00 instead: a few minutes late, but in the right order.
-func clampFajrWrap(rows [][]string) {
+// clampWraps fixes days around the site's switch to its summer high-latitude
+// rule, where a time crosses midnight. The loader combines every clock with the
+// row's own date, so such values would land out of order:
+//   - Fajr listed late in the evening (e.g. 23:57) belongs to the night before;
+//     it is clamped to 00:00 (a few minutes late).
+//   - Isha listed after midnight (e.g. 00:17) belongs to the next date; it is
+//     clamped to 23:59 (a few minutes early).
+func clampWraps(rows [][]string) {
 	for _, row := range rows {
 		if clockMinutes(row[1]) > clockMinutes(row[2]) { // fajr after shuruq
 			log.Printf("WARN %s: fajr %s is on the previous evening; clamped to 00:00", row[0], row[1])
 			row[1] = "00:00"
+		}
+		if clockMinutes(row[6]) < clockMinutes(row[5]) { // isha before maghrib
+			log.Printf("WARN %s: isha %s is after midnight; clamped to 23:59", row[0], row[6])
+			row[6] = "23:59"
 		}
 	}
 }

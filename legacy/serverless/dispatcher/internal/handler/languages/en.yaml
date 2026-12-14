@@ -157,12 +157,11 @@ calendar:
   start: |
     🗓 *Prayer times in your calendar*
 
-    Tap the button below to subscribe in Google Calendar\.
-
-    For Apple Calendar, Outlook or any other app, add a calendar subscription by URL with this link:
+    Tap *Add to Google Calendar* below, or tap *Copy link* and add it as a calendar subscription \(by URL\) in Apple Calendar, Outlook or any other app:
 
     `%s`
 
-    The calendar refreshes on its own\. After changing a time with /settime, send /calendar again and use the new link\.
+    The calendar updates on its own, including times you fix with /settime\. Keep this link private: it is personal to this chat\.
   google: "📅 Add to Google Calendar"
+  copy: "📋 Copy link"
   unavailable: "😔 Calendar subscription isn't available right now\\. Please try again later\\."

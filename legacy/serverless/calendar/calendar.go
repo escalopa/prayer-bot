@@ -18,9 +18,14 @@ import (
 	"github.com/escalopa/prayer-bot/log"
 )
 
-// cacheMaxAge lets Google/Apple/CDNs reuse a response for an hour. Schedules
-// are static CSV data, so a short cache only delays fixes uploaded mid-day.
-const cacheMaxAge = "public, max-age=3600"
+const (
+	// publicCacheControl lets clients and caches reuse a legacy (token-less)
+	// feed for an hour: it is static, public schedule data.
+	publicCacheControl = "public, max-age=3600"
+	// privateCacheControl applies to per-chat token feeds: they reflect the
+	// chat's current /settime values and must not be shared by caches.
+	privateCacheControl = "private, max-age=600"
+)
 
 func init() {
 	functions.HTTP("CalendarHTTP", CalendarHTTP)
@@ -54,10 +59,11 @@ func getCalendarHandler(ctx context.Context) (*handler.Handler, error) {
 	return calendarH, calendarErr
 }
 
-// CalendarHTTP serves a public, read-only iCalendar feed of a city bot's
-// prayer schedule. It is unauthenticated by design: calendar clients fetch
-// subscriptions anonymously, and the data is the same public schedule the bot
-// prints for /today. The request carries no chat or user identifier.
+// CalendarHTTP serves a read-only iCalendar feed of a city bot's prayer
+// schedule. Calendar clients fetch subscriptions anonymously, so access is by
+// link: /calendar links carry a private per-chat token (a bearer credential,
+// never logged by this code) that selects the chat's current fixed times and
+// language. No chat or user ID appears in the request.
 func CalendarHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("Allow", "GET, HEAD")
@@ -82,7 +88,7 @@ func CalendarHTTP(w http.ResponseWriter, r *http.Request) {
 	body, err := h.Handle(r.Context(), q)
 	switch {
 	case errors.Is(err, domain.ErrNotFound):
-		http.Error(w, "unknown bot", http.StatusNotFound)
+		http.Error(w, "calendar not found", http.StatusNotFound)
 		return
 	case err != nil:
 		http.Error(w, "render calendar", http.StatusInternalServerError)
@@ -91,7 +97,11 @@ func CalendarHTTP(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
 	w.Header().Set("Content-Disposition", `inline; filename="prayer-times.ics"`)
-	w.Header().Set("Cache-Control", cacheMaxAge)
+	if q.Token != "" {
+		w.Header().Set("Cache-Control", privateCacheControl)
+	} else {
+		w.Header().Set("Cache-Control", publicCacheControl)
+	}
 	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
 	w.WriteHeader(http.StatusOK)
 	if r.Method == http.MethodGet {

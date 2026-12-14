@@ -68,6 +68,7 @@ type (
 	CalendarText struct {
 		Start       string `yaml:"start"` // MarkdownV2; %s is the feed URL
 		Google      string `yaml:"google"`
+		Copy        string `yaml:"copy"`
 		Unavailable string `yaml:"unavailable"`
 	}
 

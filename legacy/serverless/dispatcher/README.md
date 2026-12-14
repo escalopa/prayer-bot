@@ -60,12 +60,14 @@ errorH( chatH( authorizeH( fn ) ) )
 
 ## Calendar subscription
 
-`/calendar` builds a feed link with `domain.CalendarFeedURL` from the
-`CALENDAR_URL` env var (the [calendar function](../calendar/README.md) URI,
-set by Terraform), the chat's language and its `/settime` overrides. It replies
-with a Google Calendar button (`webcal://` via `cid`) and the raw `https` link
-for other clients. With `CALENDAR_URL` unset it sends a localized
-"unavailable" message instead.
+`/calendar` gets or creates the chat's private calendar token
+(`GetOrCreateCalendarToken`, stored in `chats.calendar_token`) and builds the
+link with `domain.CalendarFeedURL` from the `CALENDAR_URL` env var (the
+[calendar function](../calendar/README.md) URL, set by Terraform). The link is
+stable per chat, and the feed reads the chat's current `/settime` and language
+on every fetch. The reply has a Google Calendar button (`webcal://` via `cid`),
+a Copy link button (`copy_text`), and the raw `https` link in the text. With
+`CALENDAR_URL` unset it sends a localized "unavailable" message instead.
 
 ## Localization
 

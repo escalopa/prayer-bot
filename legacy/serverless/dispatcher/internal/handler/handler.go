@@ -31,6 +31,7 @@ type (
 		SetJamaatEnabled(ctx context.Context, botID int64, chatID int64, enabled bool) error
 		SetJamaatDelay(ctx context.Context, botID int64, chatID int64, prayerID domain.PrayerID, delay time.Duration) error
 		SetPrayerOverride(ctx context.Context, botID int64, chatID int64, prayerID domain.PrayerID, clock string) error
+		GetOrCreateCalendarToken(ctx context.Context, botID int64, chatID int64, candidate string) (string, error)
 	}
 
 	Handler struct {

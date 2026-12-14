@@ -103,6 +103,14 @@ func (s *Store) UpdateReminder(
 	return s.postgres.UpdateReminder(ctx, botID, chatID, reminderType, messageID, lastAt)
 }
 
+func (s *Store) GetOrCreateCalendarToken(ctx context.Context, botID int64, chatID int64, candidate string) (string, error) {
+	return s.postgres.GetOrCreateCalendarToken(ctx, botID, chatID, candidate)
+}
+
+func (s *Store) GetChatByCalendarToken(ctx context.Context, botID int64, token string) (*domain.Chat, error) {
+	return s.postgres.GetChatByCalendarToken(ctx, botID, token)
+}
+
 func (s *Store) DeleteChat(ctx context.Context, botID int64, chatID int64) error {
 	return s.postgres.DeleteChat(ctx, botID, chatID)
 }

@@ -15,6 +15,7 @@ are named `<timestamp>_<description>.sql` and contain `-- +goose Up` /
 | `reminder` | `JSONB` | Serialized [`domain.Reminder`](../domain/reminder.go) (offsets, last-sent timestamps, Jamaat config). |
 | `subscribed`, `subscribed_at` | `BOOLEAN` / `TIMESTAMPTZ` | Reminder opt-in. |
 | `created_at` | `TIMESTAMPTZ` | |
+| `calendar_token` | `TEXT` | Private calendar feed token (32 hex chars), created on first `/calendar`; unique per bot when set. A bearer credential: never log it. |
 
 ### `prayers` — one row per day, per bot
 | Column | Type | Notes |

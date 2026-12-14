@@ -508,6 +508,47 @@ func (p *Postgres) UpdateReminder(
 	})
 }
 
+// GetOrCreateCalendarToken returns the chat's calendar feed token, storing
+// candidate only if the chat has none yet. The single UPDATE keeps concurrent
+// /calendar calls on one stable token.
+func (p *Postgres) GetOrCreateCalendarToken(ctx context.Context, botID int64, chatID int64, candidate string) (string, error) {
+	var token string
+	err := p.pool.QueryRow(ctx, `
+		UPDATE chats
+		SET calendar_token = COALESCE(calendar_token, $3)
+		WHERE bot_id = $1 AND chat_id = $2
+		RETURNING calendar_token
+	`, botID, chatID, candidate).Scan(&token)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", domain.ErrNotFound
+		}
+		logPG("GetOrCreateCalendarToken", "update failed", log.Err(err), log.BotID(botID), log.ChatID(chatID))
+		return "", domain.ErrInternal
+	}
+	return token, nil
+}
+
+// GetChatByCalendarToken resolves a calendar feed token to its chat. The token
+// itself is never logged: it is a bearer credential for the feed.
+func (p *Postgres) GetChatByCalendarToken(ctx context.Context, botID int64, token string) (*domain.Chat, error) {
+	row := p.pool.QueryRow(ctx, `
+		SELECT bot_id, chat_id, state, language_code, reminder
+		FROM chats
+		WHERE bot_id = $1 AND calendar_token = $2
+	`, botID, token)
+
+	chat, err := scanChat(row, false)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrNotFound
+		}
+		logPG("GetChatByCalendarToken", "select failed", log.Err(err), log.BotID(botID))
+		return nil, domain.ErrInternal
+	}
+	return chat, nil
+}
+
 func (p *Postgres) DeleteChat(ctx context.Context, botID int64, chatID int64) error {
 	_, err := p.pool.Exec(ctx, `
 		DELETE FROM chats

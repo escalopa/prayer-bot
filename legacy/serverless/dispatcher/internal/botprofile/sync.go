@@ -124,8 +124,14 @@ func commandsEqual(a, b []models.BotCommand) bool {
 	return true
 }
 
+// The default-language profile getters below pass nil params on purpose. With
+// an empty params struct go-telegram/bot sends a multipart body with zero
+// parts, and Telegram answers that with an empty body ("unexpected end of
+// JSON input") every time. With nil params no form is written, the same as
+// getMe, which Telegram accepts.
+
 func syncMyName(ctx context.Context, b *bot.Bot, desired string) error {
-	current, err := b.GetMyName(ctx, &bot.GetMyNameParams{})
+	current, err := b.GetMyName(ctx, nil)
 	if err != nil {
 		return wrapProfileErr("getMyName", err)
 	}
@@ -139,7 +145,7 @@ func syncMyName(ctx context.Context, b *bot.Bot, desired string) error {
 }
 
 func syncMyShortDescription(ctx context.Context, b *bot.Bot, desired string) error {
-	current, err := b.GetMyShortDescription(ctx, &bot.GetMyShortDescriptionParams{})
+	current, err := b.GetMyShortDescription(ctx, nil)
 	if err != nil {
 		return wrapProfileErr("getMyShortDescription", err)
 	}
@@ -153,7 +159,7 @@ func syncMyShortDescription(ctx context.Context, b *bot.Bot, desired string) err
 }
 
 func syncMyDescription(ctx context.Context, b *bot.Bot, desired string) error {
-	current, err := b.GetMyDescription(ctx, &bot.GetMyDescriptionParams{})
+	current, err := b.GetMyDescription(ctx, nil)
 	if err != nil {
 		return wrapProfileErr("getMyDescription", err)
 	}
@@ -222,19 +228,6 @@ func Sync(ctx context.Context, b *bot.Bot, ownerID int64) error {
 		return fmt.Errorf("owner id is required")
 	}
 
-	desiredName := fmt.Sprintf("%s%s Prayer Times", prefix, city)
-	if err := syncMyName(ctx, b, desiredName); err != nil {
-		return err
-	}
-
-	about := fmt.Sprintf("%s\n📍 %s", PublicAbout, city)
-	if err := syncMyShortDescription(ctx, b, about); err != nil {
-		return err
-	}
-	if err := syncMyDescription(ctx, b, about); err != nil {
-		return err
-	}
-
 	userCommands := []models.BotCommand{
 		{Command: "start", Description: "Open the bot and show the guide"},
 		{Command: "help", Description: "Show commands and tips"},
@@ -264,6 +257,21 @@ func Sync(ctx context.Context, b *bot.Bot, ownerID int64) error {
 		return err
 	}
 	if err := syncMyCommands(ctx, b, allCommands, &models.BotCommandScopeChat{ChatID: ownerID}, "owner chat"); err != nil {
+		return err
+	}
+
+	// Name and descriptions go last: setMyName has a strict daily rate limit,
+	// and a cosmetic failure there must not keep the command menu stale.
+	desiredName := fmt.Sprintf("%s%s Prayer Times", prefix, city)
+	if err := syncMyName(ctx, b, desiredName); err != nil {
+		return err
+	}
+
+	about := fmt.Sprintf("%s\n📍 %s", PublicAbout, city)
+	if err := syncMyShortDescription(ctx, b, about); err != nil {
+		return err
+	}
+	if err := syncMyDescription(ctx, b, about); err != nil {
 		return err
 	}
 

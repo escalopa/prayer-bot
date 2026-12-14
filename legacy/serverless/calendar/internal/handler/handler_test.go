@@ -19,11 +19,25 @@ type fakeDB struct {
 	days     []*domain.PrayerDay
 	err      error
 	from, to time.Time
+
+	chats   map[string]*domain.Chat // by calendar token
+	chatErr error
 }
 
 func (f *fakeDB) GetPrayerDays(_ context.Context, _ int64, from, to time.Time) ([]*domain.PrayerDay, error) {
 	f.from, f.to = from, to
 	return f.days, f.err
+}
+
+func (f *fakeDB) GetChatByCalendarToken(_ context.Context, _ int64, token string) (*domain.Chat, error) {
+	if f.chatErr != nil {
+		return nil, f.chatErr
+	}
+	chat, ok := f.chats[token]
+	if !ok {
+		return nil, domain.ErrNotFound
+	}
+	return chat, nil
 }
 
 func newTestHandler(t *testing.T, db DB, now time.Time) *Handler {
@@ -181,5 +195,73 @@ func TestWriteLineFoldsAtOctetLimitWithoutSplittingRunes(t *testing.T) {
 func TestEscapeText(t *testing.T) {
 	if got := escapeText("a,b;c\\d\ne"); got != `a\,b\;c\\d\ne` {
 		t.Fatalf("escapeText = %q", got)
+	}
+}
+
+const testToken = "0123456789abcdef0123456789abcdef"
+
+// A token link must follow the chat's *current* settings: changing /settime or
+// /language after subscribing changes the next fetch, with no new link.
+func TestHandleTokenUsesCurrentChatSettings(t *testing.T) {
+	chat := &domain.Chat{BotID: testBotID, ChatID: 1001, LanguageCode: "ru", Reminder: &domain.Reminder{}}
+	db := &fakeDB{
+		days:  []*domain.PrayerDay{moscowDay(t, 2026, 12, 14)},
+		chats: map[string]*domain.Chat{testToken: chat},
+	}
+	h := newTestHandler(t, db, time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC))
+	q := &domain.CalendarQuery{
+		BotID: testBotID, Token: testToken, Days: 1,
+		// Values a stale/forged link might carry must be ignored for token links.
+		LanguageCode: "en", Overrides: &domain.PrayerOverrideConfig{Dhuhr: "15:00"},
+	}
+
+	body, err := h.Handle(context.Background(), q)
+	if err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if !strings.Contains(string(body), "DTSTART:20261214T094000Z\r\nDTEND:20261214T095500Z\r\nSUMMARY:Зухр\r\n") {
+		t.Fatalf("expected calculated dhuhr (12:40 Moscow) in Russian:\n%s", body)
+	}
+
+	// The chat fixes Dhuhr at 13:00 and switches to English after subscribing.
+	chat.Reminder.Overrides = &domain.PrayerOverrideConfig{Dhuhr: "13:00"}
+	chat.LanguageCode = "en"
+
+	body, err = h.Handle(context.Background(), q)
+	if err != nil {
+		t.Fatalf("Handle after /settime: %v", err)
+	}
+	if !strings.Contains(string(body), "DTSTART:20261214T100000Z\r\nDTEND:20261214T101500Z\r\nSUMMARY:Dhuhr\r\n") {
+		t.Fatalf("expected new fixed dhuhr (13:00 Moscow) in English:\n%s", body)
+	}
+}
+
+func TestHandleTokenErrors(t *testing.T) {
+	db := &fakeDB{days: []*domain.PrayerDay{moscowDay(t, 2026, 12, 14)}}
+	h := newTestHandler(t, db, time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC))
+
+	if _, err := h.Handle(context.Background(), &domain.CalendarQuery{BotID: testBotID, Token: testToken, Days: 1}); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("unknown token err = %v, want ErrNotFound", err)
+	}
+
+	db.chatErr = errors.New("boom")
+	if _, err := h.Handle(context.Background(), &domain.CalendarQuery{BotID: testBotID, Token: testToken, Days: 1}); !errors.Is(err, domain.ErrInternal) {
+		t.Fatalf("lookup failure err = %v, want ErrInternal", err)
+	}
+}
+
+func TestHandleTokenChatWithoutReminder(t *testing.T) {
+	db := &fakeDB{
+		days:  []*domain.PrayerDay{moscowDay(t, 2026, 12, 14)},
+		chats: map[string]*domain.Chat{testToken: {BotID: testBotID, LanguageCode: "en"}},
+	}
+	h := newTestHandler(t, db, time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC))
+
+	body, err := h.Handle(context.Background(), &domain.CalendarQuery{BotID: testBotID, Token: testToken, Days: 1})
+	if err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if strings.Count(string(body), "BEGIN:VEVENT") != 6 {
+		t.Fatalf("expected 6 events:\n%s", body)
 	}
 }

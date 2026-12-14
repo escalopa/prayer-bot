@@ -40,7 +40,7 @@ errorH( chatH( authorizeH( fn ) ) )
 | File | Responsibility |
 |------|----------------|
 | [`handler.go`](internal/handler/handler.go) | Entry `Handle`, router options, middleware, auth, chat load/create. |
-| [`command.go`](internal/handler/command.go) | All slash commands: `/today`, `/tomorrow`, `/date`, `/next`, `/remind`, `/bug`, `/feedback`, `/language`, `/subscribe`, admin `/stats`, `/announce`, `/reply`, etc. |
+| [`command.go`](internal/handler/command.go) | All slash commands: `/today`, `/tomorrow`, `/date`, `/next`, `/calendar`, `/remind`, `/bug`, `/feedback`, `/language`, `/subscribe`, admin `/stats`, `/announce`, `/reply`, etc. |
 | [`query.go`](internal/handler/query.go) | Inline-keyboard callback handlers (date picker, language, reminder menu, Jamaat settings). |
 | [`keyboard.go`](internal/handler/keyboard.go) | Builders for the inline keyboards (months, days, languages, reminder menus). |
 | [`state.go`](internal/handler/state.go) | Multi-step conversational flows (bug/feedback capture, admin reply/announce) driven by the `chats.state` column. |
@@ -57,6 +57,15 @@ errorH( chatH( authorizeH( fn ) ) )
   not on the request path.
 - [`cmd/syncprofile`](cmd/syncprofile/main.go) — CLI that runs `botprofile` for
   every bot in the config; invoked from CI after deploy.
+
+## Calendar subscription
+
+`/calendar` builds a feed link with `domain.CalendarFeedURL` from the
+`CALENDAR_URL` env var (the [calendar function](../calendar/README.md) URI,
+set by Terraform), the chat's language and its `/settime` overrides. It replies
+with a Google Calendar button (`webcal://` via `cid`) and the raw `https` link
+for other clients. With `CALENDAR_URL` unset it sends a localized
+"unavailable" message instead.
 
 ## Localization
 

@@ -48,3 +48,9 @@ variable "dispatcher_timeout_seconds" {
   description = "Request timeout for the Telegram webhook dispatcher (Cloud Functions Gen2 / Cloud Run)."
   default     = 60
 }
+
+variable "calendar_max_instances" {
+  type        = number
+  description = "Upper bound on calendar feed instances. The feed is public, so this caps cost and Supabase pooler connections under abusive traffic."
+  default     = 3
+}

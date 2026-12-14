@@ -107,6 +107,10 @@ jobs:
         run: go test ./...
         working-directory: legacy/serverless/loader
 
+      - name: Test calendar
+        run: go test ./...
+        working-directory: legacy/serverless/calendar
+
   validate:
     name: Terraform Validate
     runs-on: ubuntu-latest
@@ -179,7 +183,7 @@ jobs:
 
       - name: Prepare GCP function modules
         run: |
-          for fn in dispatcher reminder loader; do
+          for fn in dispatcher reminder loader calendar; do
             (cd "legacy/serverless/${fn}" && go mod tidy && go mod vendor)
           done
 
@@ -270,6 +274,7 @@ jobs:
     environment: ${{ needs.setup.outputs.workspace }}
     outputs:
       dispatcher_url: ${{ steps.outputs.outputs.dispatcher_url }}
+      calendar_url: ${{ steps.outputs.outputs.calendar_url }}
       data_bucket_name: ${{ steps.outputs.outputs.data_bucket_name }}
     steps:
       - uses: actions/checkout@v4
@@ -298,7 +303,7 @@ jobs:
 
       - name: Prepare GCP function modules
         run: |
-          for fn in dispatcher reminder loader; do
+          for fn in dispatcher reminder loader calendar; do
             (cd "legacy/serverless/${fn}" && go mod tidy && go mod vendor)
           done
 
@@ -331,6 +336,7 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/gcp-sa.json
         run: |
           echo "dispatcher_url=$(terraform output -raw dispatcher_url)" >> $GITHUB_OUTPUT
+          echo "calendar_url=$(terraform output -raw calendar_url)" >> $GITHUB_OUTPUT
           echo "data_bucket_name=$(terraform output -raw data_bucket_name)" >> $GITHUB_OUTPUT
 
   hook:
@@ -450,4 +456,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           if [ "${{ needs.deploy-gcp.outputs.dispatcher_url }}" != "" ]; then
             echo "**Webhook URL (GCP):** ${{ needs.deploy-gcp.outputs.dispatcher_url }}" >> $GITHUB_STEP_SUMMARY
+          fi
+          if [ "${{ needs.deploy-gcp.outputs.calendar_url }}" != "" ]; then
+            echo "**Calendar feed URL (GCP):** ${{ needs.deploy-gcp.outputs.calendar_url }}" >> $GITHUB_STEP_SUMMARY
           fi

@@ -74,6 +74,7 @@ help: |
   🌅 /tomorrow – Horarios de mañana
   📅 /date – Horarios de un día específico
   ⏳ /next – ¿Cuándo es la próxima oración?
+  🗓 /calendar – Añade los horarios a tu calendario
   📨 /remind – Configurar recordatorios
 
   *Configuraciones:*
@@ -149,3 +150,17 @@ stats: |
 
 cancel: "✅ Proceso cancelado"
 noop: "😴️ No se realizó ninguna acción"
+
+calendar:
+  start: |
+    🗓 *Horarios de oración en tu calendario*
+
+    Toca el botón de abajo para suscribirte en Google Calendar\.
+
+    Para Apple Calendar, Outlook u otra aplicación, añade una suscripción de calendario con este enlace:
+
+    `%s`
+
+    El calendario se actualiza solo\. Si cambias una hora con /settime, envía /calendar de nuevo y usa el nuevo enlace\.
+  google: "📅 Añadir a Google Calendar"
+  unavailable: "😔 La suscripción al calendario no está disponible ahora\\. Inténtalo más tarde\\."

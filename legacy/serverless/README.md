@@ -1,6 +1,6 @@
 # `serverless`
 
-The three GCP Cloud Functions (2nd gen) that make up the running system. Each is
+The four GCP Cloud Functions (2nd gen) that make up the running system. Each is
 an **independent Go module** with its own `go.mod` and a `replace` directive
 pointing at the repo root, so it can be zipped and deployed on its own while
 still sharing `domain`, `config`, `log`, and `internal/db`.
@@ -24,18 +24,27 @@ still sharing `domain`, `config`, `log`, and `internal/db`.
                       │ Eventarc               │
                       ▼                         │
               ┌───────────────┐                 │
-              │    loader     │─────────────────┘
-              │ CloudEvent fn │  parses schedule CSV → prayers table
+              │    loader     │─────────────────┤
+              │ CloudEvent fn │                 │  loader: parses schedule CSV → prayers table
+              └───────────────┘                 │
+                                                │ read-only
+   Calendar apps (GET .ics, anonymous)          │
+                      │                         │
+                      ▼                         │
+              ┌───────────────┐                 │
+              │   calendar    │◄────────────────┘
+              │ HTTP function │  serves prayers as an iCalendar feed
               └───────────────┘
 ```
 
-## The three functions
+## The four functions
 
 | Function | Trigger | Job | Docs |
 |----------|---------|-----|------|
 | **dispatcher** | HTTP (Telegram webhook) | Handle commands, inline keyboards, admin actions, per-chat state. | [README](dispatcher/README.md) |
 | **reminder** | HTTP (Cloud Scheduler, ~1/min) | Decide which subscribers are due a reminder and send it. | [README](reminder/README.md) |
 | **loader** | CloudEvent (GCS finalize) | Parse an uploaded prayer-schedule CSV and upsert it into `prayers`. | [README](loader/README.md) |
+| **calendar** | HTTP (public `GET`) | Serve a bot's schedule as an `.ics` feed for calendar subscriptions (`/calendar`). | [README](calendar/README.md) |
 
 ## Shared conventions
 

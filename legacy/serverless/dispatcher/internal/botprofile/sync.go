@@ -242,6 +242,7 @@ func Sync(ctx context.Context, b *bot.Bot, ownerID int64) error {
 		{Command: "tomorrow", Description: "Tomorrow's prayer times"},
 		{Command: "date", Description: "Pick a date on the calendar"},
 		{Command: "next", Description: "Time until the next prayer"},
+		{Command: "calendar", Description: "Add prayer times to your calendar"},
 		{Command: "remind", Description: "Reminder and jamaat settings"},
 		{Command: "settime", Description: "Fix a prayer time daily for this chat"},
 		{Command: "resettime", Description: "Use calculated prayer time again"},

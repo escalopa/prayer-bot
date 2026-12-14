@@ -26,6 +26,17 @@ locals {
   }
 
   deploy_sa_member = var.deploy_service_account_email != "" ? "serviceAccount:${var.deploy_service_account_email}" : null
+
+  calendar_function_name = "prayer-bot-calendar-${var.environment}"
+  # Cloud Run's deterministic URL (https://SERVICE-PROJECT_NUMBER.REGION.run.app)
+  # is known at plan time. Using the function's computed `uri` instead makes the
+  # dispatcher's sensitive env map unknown until mid-apply, which the google
+  # provider rejects with "Provider produced inconsistent final plan".
+  calendar_url = "https://${local.calendar_function_name}-${data.google_project.current.number}.${var.region}.run.app"
+}
+
+data "google_project" "current" {
+  project_id = var.project_id
 }
 
 provider "google" {
@@ -148,6 +159,12 @@ data "archive_file" "reminder_zip" {
   output_path = "${path.module}/reminder.zip"
 }
 
+data "archive_file" "calendar_zip" {
+  type        = "zip"
+  source_dir  = "${path.module}/../../serverless/calendar"
+  output_path = "${path.module}/calendar.zip"
+}
+
 data "archive_file" "loader_zip" {
   type        = "zip"
   source_dir  = "${path.module}/../../serverless/loader"
@@ -164,6 +181,12 @@ resource "google_storage_bucket_object" "reminder_zip" {
   name   = "reminder-${data.archive_file.reminder_zip.output_md5}.zip"
   bucket = google_storage_bucket.source.name
   source = data.archive_file.reminder_zip.output_path
+}
+
+resource "google_storage_bucket_object" "calendar_zip" {
+  name   = "calendar-${data.archive_file.calendar_zip.output_md5}.zip"
+  bucket = google_storage_bucket.source.name
+  source = data.archive_file.calendar_zip.output_path
 }
 
 resource "google_storage_bucket_object" "loader_zip" {
@@ -194,6 +217,52 @@ resource "google_cloudfunctions2_function" "dispatcher" {
     ingress_settings      = "ALLOW_ALL"
     service_account_email = google_service_account.runtime.email
 
+    environment_variables = merge(local.function_env, {
+      CALENDAR_URL = local.calendar_url
+    })
+  }
+
+  depends_on = [
+    google_project_service.required,
+    google_project_iam_member.runtime_logging,
+    google_cloudfunctions2_function.calendar,
+  ]
+}
+
+resource "google_cloud_run_v2_service_iam_member" "dispatcher_public" {
+  project  = var.project_id
+  location = var.region
+  name     = google_cloudfunctions2_function.dispatcher.name
+  role     = "roles/run.invoker"
+  member   = "allUsers"
+}
+
+# Public, read-only iCalendar feed of each city's prayer schedule. Calendar
+# clients (Google, Apple, Outlook) fetch subscriptions anonymously, so it must
+# allow unauthenticated invocations. It only reads public.prayers.
+resource "google_cloudfunctions2_function" "calendar" {
+  name     = local.calendar_function_name
+  location = var.region
+
+  build_config {
+    runtime     = "go126"
+    entry_point = "CalendarHTTP"
+
+    source {
+      storage_source {
+        bucket = google_storage_bucket.source.name
+        object = google_storage_bucket_object.calendar_zip.name
+      }
+    }
+  }
+
+  service_config {
+    available_memory      = "256M"
+    timeout_seconds       = 30
+    max_instance_count    = var.calendar_max_instances
+    ingress_settings      = "ALLOW_ALL"
+    service_account_email = google_service_account.runtime.email
+
     environment_variables = local.function_env
   }
 
@@ -203,10 +272,10 @@ resource "google_cloudfunctions2_function" "dispatcher" {
   ]
 }
 
-resource "google_cloud_run_v2_service_iam_member" "dispatcher_public" {
+resource "google_cloud_run_v2_service_iam_member" "calendar_public" {
   project  = var.project_id
   location = var.region
-  name     = google_cloudfunctions2_function.dispatcher.name
+  name     = google_cloudfunctions2_function.calendar.name
   role     = "roles/run.invoker"
   member   = "allUsers"
 }

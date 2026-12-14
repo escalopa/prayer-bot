@@ -389,6 +389,54 @@ func (p *Postgres) GetPrayerDay(ctx context.Context, botID int64, date time.Time
 	return prayerDay, nil
 }
 
+// GetPrayerDays returns the stored schedule rows for [from, to] (inclusive,
+// by UTC calendar date) ordered by date. Missing dates are simply absent, so
+// a range that runs past the loaded CSV returns only the days that exist.
+func (p *Postgres) GetPrayerDays(ctx context.Context, botID int64, from, to time.Time) ([]*domain.PrayerDay, error) {
+	rows, err := p.pool.Query(ctx, `
+		SELECT prayer_date, fajr, shuruq, dhuhr, asr, maghrib, isha
+		FROM prayers
+		WHERE bot_id = $1 AND prayer_date BETWEEN $2 AND $3
+		ORDER BY prayer_date
+	`, botID, normalizeUTCDate(from), normalizeUTCDate(to))
+	if err != nil {
+		logPG("GetPrayerDays", "query failed", log.Err(err), log.BotID(botID))
+		return nil, domain.ErrInternal
+	}
+	defer rows.Close()
+
+	var days []*domain.PrayerDay
+	for rows.Next() {
+		var (
+			date                                    time.Time
+			fajr, shuruq, dhuhr, asr, maghrib, isha *time.Time
+		)
+		if err := rows.Scan(&date, &fajr, &shuruq, &dhuhr, &asr, &maghrib, &isha); err != nil {
+			logPG("GetPrayerDays.scanRow", "scan failed", log.Err(err), log.BotID(botID))
+			return nil, domain.ErrInternal
+		}
+		days = append(days, domain.NewPrayerDay(
+			date,
+			derefTime(fajr), derefTime(shuruq),
+			derefTime(dhuhr), derefTime(asr),
+			derefTime(maghrib), derefTime(isha),
+		))
+	}
+	if err := rows.Err(); err != nil {
+		logPG("GetPrayerDays.iterateRows", "iteration failed", log.Err(err), log.BotID(botID))
+		return nil, domain.ErrInternal
+	}
+
+	return days, nil
+}
+
+func derefTime(value *time.Time) time.Time {
+	if value == nil {
+		return time.Time{}
+	}
+	return *value
+}
+
 func (p *Postgres) GetStats(ctx context.Context, botID int64) (*domain.Stats, error) {
 	stats := &domain.Stats{LanguagesGrouped: make(map[string]uint64)}
 

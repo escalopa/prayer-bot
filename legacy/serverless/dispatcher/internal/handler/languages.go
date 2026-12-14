@@ -65,6 +65,12 @@ type (
 		Group   string `yaml:"group"`
 	}
 
+	CalendarText struct {
+		Start       string `yaml:"start"` // MarkdownV2; %s is the feed URL
+		Google      string `yaml:"google"`
+		Unavailable string `yaml:"unavailable"`
+	}
+
 	InfoText struct {
 		Default  string       `yaml:"default"`
 		Jamaat   string       `yaml:"jamaat"`
@@ -103,6 +109,8 @@ type (
 		Reply     InteractiveMessage `yaml:"reply"`
 		Announce  InteractiveMessage `yaml:"announce"`
 		Stats     string             `yaml:"stats"`
+
+		Calendar CalendarText `yaml:"calendar"`
 
 		Cancel string `yaml:"cancel"`
 		Noop   string `yaml:"noop"`

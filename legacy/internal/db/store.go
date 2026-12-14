@@ -111,6 +111,10 @@ func (s *Store) GetPrayerDay(ctx context.Context, botID int64, date time.Time) (
 	return s.postgres.GetPrayerDay(ctx, botID, date)
 }
 
+func (s *Store) GetPrayerDays(ctx context.Context, botID int64, from, to time.Time) ([]*domain.PrayerDay, error) {
+	return s.postgres.GetPrayerDays(ctx, botID, from, to)
+}
+
 func (s *Store) GetStats(ctx context.Context, botID int64) (*domain.Stats, error) {
 	return s.postgres.GetStats(ctx, botID)
 }

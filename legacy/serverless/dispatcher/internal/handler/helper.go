@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -121,4 +122,12 @@ func markdownEditMessageWithMarkup(chatID int64, messageID int, text string, rep
 	params := markdownEditMessage(chatID, messageID, text)
 	params.ReplyMarkup = replyMarkup
 	return params
+}
+
+// googleCalendarSubscribeURL builds Google Calendar's add-by-URL link. Google's
+// cid parameter only fetches feeds given with the webcal:// scheme; an https://
+// value is accepted but its events never load.
+func googleCalendarSubscribeURL(feedURL string) string {
+	webcal := "webcal://" + strings.TrimPrefix(strings.TrimPrefix(feedURL, "https://"), "http://")
+	return "https://calendar.google.com/calendar/r?cid=" + url.QueryEscape(webcal)
 }

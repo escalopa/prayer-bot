@@ -13,3 +13,7 @@ output "reminder_url" {
 output "loader_name" {
   value = google_cloudfunctions2_function.loader.name
 }
+
+output "calendar_url" {
+  value = local.calendar_url
+}

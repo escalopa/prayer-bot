@@ -74,6 +74,7 @@ help: |
   🌅 /tomorrow – Horaires de demain
   📅 /date – Horaires pour une date choisie
   ⏳ /next – Quand est la prochaine prière ?
+  🗓 /calendar – Ajoutez les horaires à votre calendrier
   📨 /remind – Configurer les rappels
 
   *Paramètres:*
@@ -149,3 +150,17 @@ stats: |
 
 cancel: "✅ Processus annulé"
 noop: "😴️ Aucune action effectuée"
+
+calendar:
+  start: |
+    🗓 *Horaires de prière dans votre calendrier*
+
+    Appuyez sur le bouton ci\-dessous pour vous abonner dans Google Agenda\.
+
+    Pour Apple Calendrier, Outlook ou une autre application, ajoutez un abonnement de calendrier avec ce lien :
+
+    `%s`
+
+    Le calendrier se met à jour tout seul\. Si vous modifiez une heure avec /settime, envoyez de nouveau /calendar et utilisez le nouveau lien\.
+  google: "📅 Ajouter à Google Agenda"
+  unavailable: "😔 L’abonnement au calendrier n’est pas disponible pour le moment\\. Réessayez plus tard\\."

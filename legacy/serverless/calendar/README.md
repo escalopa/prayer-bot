@@ -12,9 +12,10 @@ The dispatcher's `/calendar` command replies with:
 
 - a **Google Calendar** button: `calendar.google.com/calendar/r?cid=webcal://…`
   (Google only fetches add-by-URL feeds given with the `webcal://` scheme);
-- a **Copy link** button (Telegram `copy_text`) and the raw
-  `https://…/prayer-times.ics?bot=<bot_id>&token=<token>` link in the text, for
-  Apple Calendar, Outlook and other "subscribe by URL" flows.
+- a **Copy link** button (Telegram `copy_text`) that copies the
+  `https://…/prayer-times.ics?bot=<bot_id>&token=<token>` link, for Apple
+  Calendar, Outlook and other "subscribe by URL" flows. The link is not shown in
+  the message text.
 
 The link is **stable per chat**: the first `/calendar` stores a random 128-bit
 token in `chats.calendar_token`, and later calls return the same link.

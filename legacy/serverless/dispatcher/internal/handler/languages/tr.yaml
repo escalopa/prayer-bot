@@ -155,9 +155,7 @@ calendar:
   start: |
     🗓 *Namaz wagtlary senenamaňyzda*
 
-    Aşakdaky *Google Senenamasyna goş* düwmesine basyň ýa\-da *Salgyny göçür* basyp, ony Apple Calendar, Outlook ýa\-da başga programmada senenama ýazylmasy \(URL boýunça\) hökmünde goşuň:
-
-    `%s`
+    Aşakdaky *Google Senenamasyna goş* düwmesine basyň ýa\-da *Salgyny göçür* basyp, ony Apple Calendar, Outlook ýa\-da başga programmada senenama ýazylmasy \(URL boýunça\) hökmünde goşuň\.
 
     Senenama özbaşdak täzelenýär, /settime bilen bellenen wagtlar hem şol sanda\. Bu salgyny paýlaşmaň: ol diňe şu söhbetdeşlik üçin\.
   google: "📅 Google Senenamasyna goş"

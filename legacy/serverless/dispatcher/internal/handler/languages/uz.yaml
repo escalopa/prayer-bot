@@ -156,9 +156,7 @@ calendar:
   start: |
     🗓 *Namoz vaqtlari taqvimingizda*
 
-    Quyidagi *Google Taqvimga qo‘shish* tugmasini bosing yoki *Havolani nusxalash* tugmasini bosib, uni Apple Calendar, Outlook yoki boshqa ilovada taqvim obunasi \(URL orqali\) sifatida qo‘shing:
-
-    `%s`
+    Quyidagi *Google Taqvimga qo‘shish* tugmasini bosing yoki *Havolani nusxalash* tugmasini bosib, uni Apple Calendar, Outlook yoki boshqa ilovada taqvim obunasi \(URL orqali\) sifatida qo‘shing\.
 
     Taqvim o‘zi yangilanadi, /settime orqali belgilangan vaqtlar ham\. Bu havolani boshqalarga bermang: u faqat shu chat uchun\.
   google: "📅 Google Taqvimga qo‘shish"

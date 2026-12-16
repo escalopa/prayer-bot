@@ -9,6 +9,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -102,49 +103,41 @@ func readForm(r *http.Request) (fields map[string]string, emptyMultipart bool) {
 	return fields, len(fields) == 0
 }
 
-func TestSyncAgainstFakeTelegram(t *testing.T) {
+func newFakeBot(t *testing.T) (*fakeTelegram, *bot.Bot) {
+	t.Helper()
 	fake := &fakeTelegram{commands: map[string][]models.BotCommand{}}
 	srv := httptest.NewServer(fake)
-	defer srv.Close()
+	t.Cleanup(srv.Close)
 
 	b, err := bot.New("123:test", bot.WithServerURL(srv.URL), bot.WithSkipGetMe())
 	if err != nil {
 		t.Fatal(err)
 	}
+	return fake, b
+}
+
+func hasCommand(cmds []models.BotCommand, name string) bool {
+	return slices.ContainsFunc(cmds, func(c models.BotCommand) bool { return c.Command == name })
+}
+
+func TestSyncAgainstFakeTelegram(t *testing.T) {
+	fake, b := newFakeBot(t)
 
 	if err := Sync(context.Background(), b, 42); err != nil {
 		t.Fatalf("Sync: %v", err)
 	}
-
-	hasCalendar := func(cmds []models.BotCommand) bool {
-		for _, c := range cmds {
-			if c.Command == "calendar" {
-				return true
-			}
+	for _, scope := range []string{"default", "chat"} {
+		if !hasCommand(fake.commands[scope], "calendar") {
+			t.Fatalf("%s scope commands missing /calendar: %+v", scope, fake.commands[scope])
 		}
-		return false
-	}
-	if !hasCalendar(fake.commands["default"]) {
-		t.Fatalf("default scope commands missing /calendar: %+v", fake.commands["default"])
-	}
-	if !hasCalendar(fake.commands["chat"]) {
-		t.Fatalf("owner chat commands missing /calendar: %+v", fake.commands["chat"])
 	}
 	if fake.name != "Kazan Prayer Times" {
 		t.Fatalf("name = %q", fake.name)
 	}
 
 	// Commands must be synced before the rate-limited cosmetic fields.
-	firstCommands, firstName := -1, -1
-	for i, c := range fake.calls {
-		if c == "setMyCommands" && firstCommands < 0 {
-			firstCommands = i
-		}
-		if c == "getMyName" && firstName < 0 {
-			firstName = i
-		}
-	}
-	if firstCommands < 0 || firstName < 0 || firstCommands > firstName {
+	setCommands, getName := slices.Index(fake.calls, "setMyCommands"), slices.Index(fake.calls, "getMyName")
+	if setCommands < 0 || getName < 0 || setCommands > getName {
 		t.Fatalf("expected commands before name, calls: %v", fake.calls)
 	}
 
@@ -153,24 +146,15 @@ func TestSyncAgainstFakeTelegram(t *testing.T) {
 	if err := Sync(context.Background(), b, 42); err != nil {
 		t.Fatalf("second Sync: %v", err)
 	}
-	for _, c := range fake.calls {
-		if strings.HasPrefix(c, "set") {
-			t.Fatalf("unexpected %s on idempotent re-run: %v", c, fake.calls)
-		}
+	if i := slices.IndexFunc(fake.calls, func(c string) bool { return strings.HasPrefix(c, "set") }); i >= 0 {
+		t.Fatalf("unexpected %s on idempotent re-run: %v", fake.calls[i], fake.calls)
 	}
 }
 
 func TestFakeTelegramRejectsEmptyMultipart(t *testing.T) {
 	// Guards the fake itself: the old call shape must reproduce the CI failure.
-	fake := &fakeTelegram{commands: map[string][]models.BotCommand{}}
-	srv := httptest.NewServer(fake)
-	defer srv.Close()
-
-	b, err := bot.New("123:test", bot.WithServerURL(srv.URL), bot.WithSkipGetMe())
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = b.GetMyName(context.Background(), &bot.GetMyNameParams{})
+	_, b := newFakeBot(t)
+	_, err := b.GetMyName(context.Background(), &bot.GetMyNameParams{})
 	if err == nil || !strings.Contains(err.Error(), "unexpected end of JSON input") {
 		t.Fatalf("expected empty-body decode error for zero-part multipart, got %v", err)
 	}

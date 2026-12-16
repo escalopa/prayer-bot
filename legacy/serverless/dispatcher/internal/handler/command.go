@@ -262,7 +262,8 @@ func (h *Handler) next(ctx context.Context, b *bot.Bot, _ *models.Update) error 
 }
 
 // calendar replies with this chat's private calendar subscription link. The
-// link carries a stable per-chat token; the feed resolves it on every fetch, so
+// link is only in the buttons (Google subscribe and copy), never in the text.
+// It carries a stable per-chat token; the feed resolves it on every fetch, so
 // later /settime and /language changes reach the calendar automatically and
 // sending /calendar again returns the same link.
 func (h *Handler) calendar(ctx context.Context, b *bot.Bot, _ *models.Update) error {
@@ -282,7 +283,7 @@ func (h *Handler) calendar(ctx context.Context, b *bot.Bot, _ *models.Update) er
 
 	_, err = b.SendMessage(ctx, markdownMessageWithMarkup(
 		chat.ChatID,
-		fmt.Sprintf(text.Calendar.Start, feedURL),
+		text.Calendar.Start,
 		calendarKeyboard(text, feedURL),
 	))
 	if err != nil {

@@ -27,9 +27,9 @@ func TestGoogleCalendarSubscribeURLUsesWebcal(t *testing.T) {
 	}
 }
 
-// Every language must define the calendar copy, keep exactly one %s for the
-// feed URL, and stay valid Telegram MarkdownV2 (reserved characters escaped
-// outside the code span), or Telegram rejects the whole message.
+// Every language must define the calendar copy, keep the feed URL out of the
+// message text (it lives only in the buttons), and stay valid Telegram
+// MarkdownV2 (reserved characters escaped), or Telegram rejects the message.
 func TestCalendarTextIsCompleteInEveryLanguage(t *testing.T) {
 	lp, err := newLanguageProvider()
 	if err != nil {
@@ -41,8 +41,8 @@ func TestCalendarTextIsCompleteInEveryLanguage(t *testing.T) {
 		if text.Calendar.Google == "" || text.Calendar.Copy == "" || text.Calendar.Unavailable == "" {
 			t.Errorf("%s: calendar button or unavailable text is empty", language.Code)
 		}
-		if got := strings.Count(text.Calendar.Start, "%s"); got != 1 || !strings.Contains(text.Calendar.Start, "`%s`") {
-			t.Errorf("%s: calendar start must contain exactly one `%%s` code span, found %d", language.Code, got)
+		if strings.Contains(text.Calendar.Start, "%") || strings.Contains(text.Calendar.Start, "`") {
+			t.Errorf("%s: calendar start must not carry the link (no %%s or code span)", language.Code)
 		}
 		if !strings.Contains(text.Help, "/calendar") {
 			t.Errorf("%s: help does not mention /calendar", language.Code)

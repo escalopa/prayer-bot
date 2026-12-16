@@ -155,9 +155,7 @@ calendar:
   start: |
     🗓 *Horarios de oración en tu calendario*
 
-    Toca *Añadir a Google Calendar* abajo, o toca *Copiar enlace* y añádelo como suscripción de calendario \(por URL\) en Apple Calendar, Outlook u otra aplicación:
-
-    `%s`
+    Toca *Añadir a Google Calendar* abajo, o toca *Copiar enlace* y añádelo como suscripción de calendario \(por URL\) en Apple Calendar, Outlook u otra aplicación\.
 
     El calendario se actualiza solo, incluidas las horas que fijes con /settime\. No compartas este enlace: es personal de este chat\.
   google: "📅 Añadir a Google Calendar"

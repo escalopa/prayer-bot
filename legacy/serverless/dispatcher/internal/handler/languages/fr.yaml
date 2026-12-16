@@ -155,9 +155,7 @@ calendar:
   start: |
     🗓 *Horaires de prière dans votre calendrier*
 
-    Appuyez sur *Ajouter à Google Agenda* ci\-dessous, ou sur *Copier le lien* et ajoutez\-le comme abonnement de calendrier \(par URL\) dans Apple Calendrier, Outlook ou une autre application :
-
-    `%s`
+    Appuyez sur *Ajouter à Google Agenda* ci\-dessous, ou sur *Copier le lien* et ajoutez\-le comme abonnement de calendrier \(par URL\) dans Apple Calendrier, Outlook ou une autre application\.
 
     Le calendrier se met à jour tout seul, y compris les heures fixées avec /settime\. Gardez ce lien privé : il est propre à cette discussion\.
   google: "📅 Ajouter à Google Agenda"

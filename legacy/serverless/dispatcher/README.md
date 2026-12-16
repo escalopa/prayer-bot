@@ -66,7 +66,7 @@ link with `domain.CalendarFeedURL` from the `CALENDAR_URL` env var (the
 [calendar function](../calendar/README.md) URL, set by Terraform). The link is
 stable per chat, and the feed reads the chat's current `/settime` and language
 on every fetch. The reply has a Google Calendar button (`webcal://` via `cid`),
-a Copy link button (`copy_text`), and the raw `https` link in the text. With
+and a Copy link button (`copy_text`); the link itself is never in the text. With
 `CALENDAR_URL` unset it sends a localized "unavailable" message instead.
 
 ## Localization

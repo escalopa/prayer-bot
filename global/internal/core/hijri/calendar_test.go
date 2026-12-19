@@ -31,3 +31,25 @@ func TestFromGregorianRejectsUnsafeAdjustment(t *testing.T) {
 		t.Fatal("expected adjustment validation error")
 	}
 }
+
+// The Hijri date must follow the local calendar day of the input, not the UTC
+// day. 5 Jan 2027 is 27 Rajab 1448 (Umm al-Qura) everywhere, at any hour.
+func TestFromGregorianUsesLocalCalendarDay(t *testing.T) {
+	want := Date{Day: 27, Month: 7, Year: 1448}
+	for _, zone := range []string{"Pacific/Kiritimati", "Asia/Tashkent", "Europe/Moscow", "UTC", "America/New_York", "Pacific/Pago_Pago"} {
+		location, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, hour := range []int{0, 1, 3, 12, 22, 23} {
+			at := time.Date(2027, time.January, 5, hour, 30, 0, 0, location)
+			got, err := FromGregorian(at, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != want {
+				t.Errorf("%s %02d:30 local: got %+v, want %+v", zone, hour, got, want)
+			}
+		}
+	}
+}

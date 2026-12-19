@@ -77,7 +77,7 @@ Every persisted profile records coordinates, IANA timezone, calculation method, 
 
 The current calculation engine is `github.com/hablullah/go-prayer`, hidden behind `prayertime.Calculator`. That boundary lets us replace or compare engines without changing handlers, storage, or reminders.
 
-Daily schedule headers use the calculated Umm al-Qura calendar from `github.com/hablullah/go-hijri`. The independently stored -2 to +2 day correction accounts for local moon-sighting differences. It is applied to displayed Hijri dates and occasion matching, but does not affect prayer-time calculations.
+Daily schedule headers use the calculated Umm al-Qura calendar from `github.com/hablullah/go-hijri`. The independently stored -2 to +2 day correction accounts for local moon-sighting differences. It is applied to displayed Hijri dates and occasion matching, but does not affect prayer-time calculations. Conversion always uses the profile's local calendar day, never the UTC day: `hijri.FromGregorian` takes the year, month and day in the input's own location, whatever its time of day.
 
 ## Zakat niSab pricing
 

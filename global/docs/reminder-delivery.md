@@ -80,7 +80,7 @@ receive polls.
 
 White days (Ayyam al-Bid) recurrence is calculated from the Hijri calendar with
 the profile's -2 to +2 day correction: the planner scans forward for the next
-Gregorian day whose corrected Hijri day is 13, 14, or 15 and schedules the
+local Gregorian day whose corrected Hijri day is 13, 14, or 15 and schedules the
 reminder for 20:00 on the preceding local evening, mirroring the weekly fasting
 reminder.
 

@@ -143,6 +143,31 @@ func TestNextWhiteDaysReminderUsesPreviousEveningOfHijri13to15(t *testing.T) {
 	}
 }
 
+// White days follow the profile's local day in every timezone. 13 Rajab 1448
+// is 22 Dec 2026 (27 Rajab is 5 Jan 2027), so the reminder is due on the
+// evening of 21 Dec. East of UTC the planner used to pick 23 Dec instead.
+func TestNextWhiteDaysUsesLocalDayInEveryTimezone(t *testing.T) {
+	planner := &Planner{}
+	rule := domain.ReminderRule{ID: 9, ChatID: 10, Kind: domain.ReminderWhiteDays, LocalTime: "20:00"}
+	for _, zone := range []string{"Europe/Moscow", "Asia/Tashkent", "Asia/Tokyo", "UTC", "America/New_York"} {
+		location, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		after := time.Date(2026, 12, 20, 12, 0, 0, 0, location)
+		next, err := planner.Next(context.Background(), domain.PrayerProfile{Timezone: zone}, rule, after)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if next.LocalDate != "2026-12-22" {
+			t.Errorf("%s: white day %s, want 2026-12-22", zone, next.LocalDate)
+		}
+		if got := next.NextRunAt.In(location).Format("2006-01-02 15:04"); got != "2026-12-21 20:00" {
+			t.Errorf("%s: reminder at %s, want 2026-12-21 20:00", zone, got)
+		}
+	}
+}
+
 func TestNextWhiteDaysRespectsHijriAdjustment(t *testing.T) {
 	location, _ := time.LoadLocation("Africa/Cairo")
 	after := time.Date(2026, 7, 17, 12, 0, 0, 0, location)
